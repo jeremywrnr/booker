@@ -37,7 +37,7 @@ module Booker
         # every argument being a url means they all came from tab completion,
         # which inserts one per bookmark - open the lot. one non-url word makes
         # the whole line a search, so a phrase containing a domain still is one
-        if other_args.all? { |arg| domain.match?(arg) }
+        if other_args.all? { |arg| site?(arg) }
           other_args.each do |site|
             puts "opening website: ".grn + site
             openweb(prep(site))

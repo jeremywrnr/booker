@@ -426,9 +426,14 @@ RSpec.describe "urls handed over by tab completion" do
   end
 
   it "recognizes every url the raw feed emits as a url" do
-    matcher = Booker::CLI.allocate.domain
+    cli = Booker::CLI.allocate
     expect(urls).not_to be_empty
-    expect(urls.reject { |u| matcher.match?(u) }).to be_empty
+    expect(urls.reject { |u| cli.site?(u) }).to be_empty
+  end
+
+  # shaped like a host, but .js is not a top level domain
+  it "searches for a library name rather than opening it" do
+    expect(capture_stdout { Booker::CLI.new(%w[vue.js]) }).to include("searching")
   end
 
   it "still treats a phrase containing a domain as a search" do

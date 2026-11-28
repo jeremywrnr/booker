@@ -26,7 +26,7 @@ Gem::Specification.new do |g|
   g.executables = ["booker"]
   # globbed rather than listed: the hand written list silently missed the
   # completion scripts once, and they are read at install time so they must ship
-  g.files = Dir["lib/**/*.rb"] + Dir["completions/*"]
+  g.files = Dir["lib/**/*.rb"] + ["lib/booker/tlds.txt"] + Dir["completions/*"]
   g.homepage = "https://github.com/jeremywrnr/booker"
 
   # rubygems reads these to build the sidebar on the gem page. mfa_required is

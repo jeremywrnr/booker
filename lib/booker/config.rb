@@ -59,6 +59,26 @@ module Booker
       %r{\A(?:#{SCHEME}\S+|(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?::\d+)?(?:[/?#]\S*)?)\z}io
     end
 
+    # should this argument be opened rather than searched for? anything with a
+    # scheme is a url. a bare host also has to end in a real top level domain:
+    # the shape alone says vue.js and node.js are websites, when they are
+    # almost always what someone wants to search for
+    def site?(arg)
+      return false unless domain.match?(arg)
+      return true if /\A#{SCHEME}/io.match?(arg)
+
+      host = arg[%r{\A[^/?#:]+}]
+      Browser.tlds.include?(host.split(".").last.downcase)
+    end
+
+    # IANA's list, refreshed with `just tlds`. read on first use rather than at
+    # load, since completion subshells never ask
+    def self.tlds
+      @tlds ||= File.readlines(File.join(__dir__, "tlds.txt"), chomp: true)
+        .reject { |line| line.start_with?("#") }
+        .to_set
+    end
+
     # only a bare host needs a scheme invented for it. testing for "http" alone
     # sent everything else down the same branch, so a completed
     # chrome://bookmarks/ came out as http://chrome://bookmarks/

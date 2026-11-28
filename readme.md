@@ -51,6 +51,9 @@ machine. To set up just one:
 
     booker github.com/jeremywrnr/booker
 
+A word without a scheme opens as a site only when it ends in a real top level
+domain, so `booker vue.js` searches. Add `https://` to open it anyway.
+
 ##### using a search engine
 
     booker how to use the internet
@@ -132,6 +135,9 @@ The completion scripts live in `/completions` (`_booker` for zsh, `booker.bash`,
 off `booker --complete-raw`, which prints one tab separated `id`, `title`, `url`
 per match - unlike `--complete`, that output is never truncated or padded to the
 terminal width, so a script can parse it safely.
+
+`lib/booker/tlds.txt` is IANA's list of top level domains, used to decide
+whether a bare word like `vue.js` is a site. `just tlds` refreshes it.
 
 All three shells complete to the bookmark's url, which booker opens directly.
 zsh and fish also show the folder and title alongside each candidate; bash has

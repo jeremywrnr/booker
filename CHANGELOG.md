@@ -21,6 +21,10 @@ using the version's section below as the release notes.
 - **Bookmarks you just added in Firefox show up while it is running.** booker
   copied `places.sqlite` but not its `-wal` log, where Firefox keeps recent
   changes until it folds them in, so a new bookmark could be missing for a while.
+- **`booker vue.js` searches instead of opening `http://vue.js`.** A word
+  without a scheme now opens as a site only if it ends in a real top level
+  domain, from IANA's list. `socket.io` and `claude.ai` still open; so do
+  `.md` and `.py` names, which are real country domains.
 
 - **`booker --install bookmarks` waits for your pick again.** With more than
   one bookmark source it read the answer from a file named `bookmarks` instead

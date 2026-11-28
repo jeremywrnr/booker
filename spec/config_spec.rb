@@ -122,6 +122,25 @@ RSpec.describe "Booker::Browser module" do
     end
   end
 
+  describe "#site?" do
+    it "opens bare hosts that end in a real top level domain" do
+      %w[example.com socket.io claude.ai web.dev example.com/path GitHub.COM
+        example.com:8080/x].each { |arg| expect(site?(arg)).to be(true), arg }
+    end
+
+    it "searches for words that only look like hosts" do
+      %w[vue.js node.js next.js chart.ts notadomain].each do |arg|
+        expect(site?(arg)).to be(false), arg
+      end
+    end
+
+    it "opens anything with a scheme, whatever its host" do
+      %w[http://localhost:3000 chrome://bookmarks/ http://vue.js].each do |arg|
+        expect(site?(arg)).to be(true), arg
+      end
+    end
+  end
+
   describe "#domain" do
     it "should match valid domains" do
       expect("example.com").to match(domain)
