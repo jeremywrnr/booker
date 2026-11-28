@@ -11,6 +11,8 @@ using the version's section below as the release notes.
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-11-28
+
 ### Fixed
 
 - **`:browser:` in `~/.booker.yml` chooses what opens links.** The readme
@@ -25,7 +27,6 @@ using the version's section below as the release notes.
   without a scheme now opens as a site only if it ends in a real top level
   domain, from IANA's list. `socket.io` and `claude.ai` still open; so do
   `.md` and `.py` names, which are real country domains.
-
 - **`booker --install bookmarks` waits for your pick again.** With more than
   one bookmark source it read the answer from a file named `bookmarks` instead
   of the terminal, failing with `No such file or directory`. Finding no sources
