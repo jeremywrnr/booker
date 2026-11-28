@@ -2,6 +2,8 @@
 
 # parse booker's command line args and act on them
 
+require "shellwords"
+
 require_relative "output"
 
 using Booker::Colors
@@ -120,7 +122,6 @@ module Booker
       # parentheses and ampersands in it mean nothing. the command itself is
       # split with Shellwords, like :picker, so a configured `open -a Firefox`
       # is a command and two flags rather than one program by that whole name
-      require "shellwords"
       browser_cmd = Shellwords.split(browse)
 
       # Redirect stdout/stderr to suppress GTK warnings

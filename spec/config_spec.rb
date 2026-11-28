@@ -46,10 +46,27 @@ RSpec.describe Booker::Config do
     expect(searcher).to match(/^https?:/)
   end
 
-  it "reads the browser command from the config" do
-    config = Booker::Config.new
-    config.instance_variable_set(:@config, {browser: "open -a Firefox "})
-    expect(config.browser).to eq("open -a Firefox ")
+  describe "#browser" do
+    def browser_on(stored, mac:)
+      allow(Booker::OS).to receive(:mac?).and_return(mac)
+      config = Booker::Config.new
+      config.instance_variable_set(:@config, {browser: stored})
+      config.browser
+    end
+
+    # nil hands the choice to the platform. the old defaults wrote the macOS
+    # "open" into every platform's config, so off macOS it is not a choice
+    {
+      ["open -a Firefox ", false] => "open -a Firefox ",
+      ["open ", true] => "open ",
+      ["open ", false] => nil,
+      ["  ", true] => nil,
+      [nil, true] => nil
+    }.each do |(stored, mac), expected|
+      it "reads #{stored.inspect} #{mac ? "on" : "off"} macOS as #{expected.inspect}" do
+        expect(browser_on(stored, mac: mac)).to eq(expected)
+      end
+    end
   end
 
   # #browse decides per platform, so the defaults must not pin one answer
@@ -72,34 +89,9 @@ RSpec.describe "Booker::Browser module" do
     # the developer's own ~/.booker.yml must not decide what these expect
     before { allow_any_instance_of(Booker::Config).to receive(:browser).and_return(nil) }
 
-    def on_linux
-      allow(Booker::OS).to receive(:windows?).and_return(false)
-      allow(Booker::OS).to receive(:mac?).and_return(false)
-    end
-
     it "uses the configured browser command when there is one" do
       allow_any_instance_of(Booker::Config).to receive(:browser).and_return("firefox --new-tab ")
       expect(real_browse).to eq("firefox --new-tab ")
-    end
-
-    it "falls back to the platform when the configured command is blank" do
-      on_linux
-      allow_any_instance_of(Booker::Config).to receive(:browser).and_return("  ")
-      expect(real_browse).to eq("xdg-open ")
-    end
-
-    # the old defaults wrote the macOS command into every platform's config
-    it "ignores a stored 'open' away from macOS" do
-      on_linux
-      allow_any_instance_of(Booker::Config).to receive(:browser).and_return("open ")
-      expect(real_browse).to eq("xdg-open ")
-    end
-
-    it "keeps a stored 'open' on macOS" do
-      allow(Booker::OS).to receive(:windows?).and_return(false)
-      allow(Booker::OS).to receive(:mac?).and_return(true)
-      allow_any_instance_of(Booker::Config).to receive(:browser).and_return("open ")
-      expect(real_browse).to eq("open ")
     end
 
     it "should return xdg-open on Linux" do

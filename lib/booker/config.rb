@@ -23,17 +23,9 @@ module Booker
   # otherwise whatever opens a url on this platform
   module Browser
     def browse
-      configured = Config.default.browser.to_s
-      # the built-in defaults once wrote "open " on every platform, so a
-      # linux or windows config made by --install holds the macOS command. it
-      # never worked there, and is not a choice anybody made
-      configured = "" if configured.strip == "open" && !OS.mac?
-      return configured unless configured.strip.empty?
+      configured = Config.default.browser
+      return configured if configured
 
-      platform_browse
-    end
-
-    def platform_browse
       if OS.windows?
         # alternatively, start seems to work - probably check if powershell v cygwin?
         '/cygdrive/c/Program\ Files\ \(x86\)/Google/Chrome/Application/chrome.exe '
@@ -51,24 +43,21 @@ module Booker
     # read the rule from here rather than spelling it out twice and drifting
     SCHEME = /[a-z][a-z0-9+.-]*:\/\//i
 
-    # does this argument look like a website rather than a search term? an
-    # explicit scheme, or a bare host with a dot and an alphabetic tld. every
-    # tld has to work: completion inserts real bookmark urls, and the old
-    # (io|com|net|org|...) list sent .dev and .ai off to the search engine
+    # the shape of a website rather than a search term: an explicit scheme, or
+    # a bare host with a dot and an alphabetic tld, captured so #site? can check
+    # it is a real one
     def domain
-      %r{\A(?:#{SCHEME}\S+|(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?::\d+)?(?:[/?#]\S*)?)\z}io
+      %r{\A(?:#{SCHEME}\S+|(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?<tld>[a-z]{2,})(?::\d+)?(?:[/?#]\S*)?)\z}io
     end
 
     # should this argument be opened rather than searched for? anything with a
-    # scheme is a url. a bare host also has to end in a real top level domain:
-    # the shape alone says vue.js and node.js are websites, when they are
-    # almost always what someone wants to search for
+    # scheme is a url. a bare host also has to end in a tld on IANA's list,
+    # all of them - completion inserts real bookmark urls, and a hand picked
+    # (io|com|net|org|...) once sent .dev and .ai to the search engine - but
+    # the shape alone said vue.js and node.js were websites
     def site?(arg)
-      return false unless domain.match?(arg)
-      return true if /\A#{SCHEME}/io.match?(arg)
-
-      host = arg[%r{\A[^/?#:]+}]
-      Browser.tlds.include?(host.split(".").last.downcase)
+      match = domain.match(arg) or return false
+      match[:tld].nil? || Browser.tlds.include?(match[:tld].downcase)
     end
 
     # IANA's list, refreshed with `just tlds`. read on first use rather than at
@@ -193,7 +182,15 @@ module Booker
 
     # the command that opens links, flags and all. nil means "work it out from
     # the platform" - see Browser#browse
-    def browser = @config[:browser]
+    def browser
+      configured = @config[:browser].to_s
+      # the built-in defaults once wrote "open " on every platform, so a linux
+      # or windows config made by --install holds the macOS command. it never
+      # worked there, and is not a choice anybody made
+      return nil if configured.strip.empty? || (configured.strip == "open" && !OS.mac?)
+
+      configured
+    end
 
     # the finder command with its flags, split with Shellwords rather than
     # handed to a shell. nil means "auto detect fzf", which is why #write leaves

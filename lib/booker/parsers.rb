@@ -135,9 +135,9 @@ module Booker
           require "tmpdir"
           Dir.mktmpdir("booker") do |dir|
             copy = File.join(dir, "places.sqlite")
-            ["", "-wal", "-shm"].each do |suffix|
-              source = @file_path + suffix
-              FileUtils.cp(source, copy + suffix) if suffix.empty? || File.exist?(source)
+            FileUtils.cp(@file_path, copy)
+            %w[-wal -shm].each do |log|
+              FileUtils.cp(@file_path + log, copy + log) if File.exist?(@file_path + log)
             end
             query_places(copy)
           end
