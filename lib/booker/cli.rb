@@ -2,6 +2,8 @@
 
 # parse booker's command line args and act on them
 
+require "shellwords"
+
 require_relative "output"
 
 using Booker::Colors
@@ -37,7 +39,7 @@ module Booker
         # every argument being a url means they all came from tab completion,
         # which inserts one per bookmark - open the lot. one non-url word makes
         # the whole line a search, so a phrase containing a domain still is one
-        if other_args.all? { |arg| domain.match?(arg) }
+        if other_args.all? { |arg| site?(arg) }
           other_args.each do |site|
             puts "opening website: ".grn + site
             openweb(prep(site))
@@ -116,12 +118,14 @@ module Booker
     end
 
     def openweb(url)
-      # Pass URL directly to browser without invoking shell
-      # This avoids issues with special characters like parentheses
-      browser_cmd = browse.strip
+      # the url goes to the browser as its own argument, without a shell, so
+      # parentheses and ampersands in it mean nothing. the command itself is
+      # split with Shellwords, like :picker, so a configured `open -a Firefox`
+      # is a command and two flags rather than one program by that whole name
+      browser_cmd = Shellwords.split(browse)
 
       # Redirect stdout/stderr to suppress GTK warnings
-      success = system(browser_cmd, url, out: File::NULL, err: File::NULL)
+      success = system(*browser_cmd, url, out: File::NULL, err: File::NULL)
 
       unless success
         # system reports a missing binary as nil rather than false, but the

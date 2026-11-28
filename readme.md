@@ -51,6 +51,9 @@ machine. To set up just one:
 
     booker github.com/jeremywrnr/booker
 
+A word without a scheme opens as a site only when it ends in a real top level
+domain, so `booker vue.js` searches. Add `https://` to open it anyway.
+
 ##### using a search engine
 
     booker how to use the internet
@@ -102,6 +105,11 @@ which command you want use, by adding the following:
 
     :browser: 'your-browser-command '
 
+The command can carry flags, such as `open -a Firefox` on macOS or
+`firefox --new-tab` on Linux. booker splits it itself rather than handing it to a
+shell, and adds the link as the last argument. Leave it out to use the platform
+default (`open`, `xdg-open`, or Chrome on Windows).
+
 To use something other than fzf for the interactive picker, name it with its
 flags. booker splits this itself rather than handing it to a shell, and expects
 the tool to read candidates on stdin and print the chosen ones on stdout:
@@ -127,6 +135,9 @@ The completion scripts live in `/completions` (`_booker` for zsh, `booker.bash`,
 off `booker --complete-raw`, which prints one tab separated `id`, `title`, `url`
 per match - unlike `--complete`, that output is never truncated or padded to the
 terminal width, so a script can parse it safely.
+
+`lib/booker/tlds.txt` is IANA's list of top level domains, used to decide
+whether a bare word like `vue.js` is a site. `just tlds` refreshes it.
 
 All three shells complete to the bookmark's url, which booker opens directly.
 zsh and fish also show the folder and title alongside each candidate; bash has

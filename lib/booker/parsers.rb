@@ -126,15 +126,20 @@ module Booker
           return
         end
 
-        # Copy database to temp file if Firefox is running (to avoid lock).
-        # Tempfile.create removes the copy when the block ends, so there is no
-        # unlink left to remember in an ensure further down
+        # a running firefox holds the database locked, so read a copy. it also
+        # keeps it in WAL mode: recent bookmarks live in places.sqlite-wal until
+        # a checkpoint, and sqlite only finds a log named after the database
+        # beside it. so the copy is all three files under the same basename, in
+        # a directory mktmpdir removes when the block ends
         if firefox_running?
-          require "tempfile"
-          Tempfile.create(["places", ".sqlite"]) do |temp|
-            temp.close
-            FileUtils.cp(@file_path, temp.path)
-            query_places(temp.path)
+          require "tmpdir"
+          Dir.mktmpdir("booker") do |dir|
+            copy = File.join(dir, "places.sqlite")
+            FileUtils.cp(@file_path, copy)
+            %w[-wal -shm].each do |log|
+              FileUtils.cp(@file_path + log, copy + log) if File.exist?(@file_path + log)
+            end
+            query_places(copy)
           end
         else
           query_places(@file_path)

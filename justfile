@@ -91,3 +91,7 @@ push: release-check clean build
     printf '%s\n\n---\nPublished to RubyGems on %s: https://rubygems.org/gems/{{gem_name}}/versions/{{version}}\n' \
       "$({{just_executable()}} -f {{justfile()}} release-notes)" "$(date +%F)" \
       | gh release create v{{version}} --target "$(git rev-parse HEAD)" --title v{{version}} --notes-file -
+
+# Refresh the list of real top level domains booker checks bare hosts against
+tlds:
+    curl -fsS https://data.iana.org/TLD/tlds-alpha-by-domain.txt | tr '[:upper:]' '[:lower:]' > lib/booker/tlds.txt

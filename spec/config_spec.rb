@@ -46,6 +46,36 @@ RSpec.describe Booker::Config do
     expect(searcher).to match(/^https?:/)
   end
 
+  describe "#browser" do
+    def browser_on(stored, mac:)
+      allow(Booker::OS).to receive(:mac?).and_return(mac)
+      config = Booker::Config.new
+      config.instance_variable_set(:@config, {browser: stored})
+      config.browser
+    end
+
+    # nil hands the choice to the platform. the old defaults wrote the macOS
+    # "open" into every platform's config, so off macOS it is not a choice
+    {
+      ["open -a Firefox ", false] => "open -a Firefox ",
+      ["open ", true] => "open ",
+      ["open ", false] => nil,
+      ["  ", true] => nil,
+      [nil, true] => nil
+    }.each do |(stored, mac), expected|
+      it "reads #{stored.inspect} #{mac ? "on" : "off"} macOS as #{expected.inspect}" do
+        expect(browser_on(stored, mac: mac)).to eq(expected)
+      end
+    end
+  end
+
+  # #browse decides per platform, so the defaults must not pin one answer
+  it "leaves the browser out of the defaults it would write" do
+    allow_any_instance_of(Booker::Config).to receive(:read).and_return(false)
+    allow_any_instance_of(Booker::Config).to receive(:detect_default_bookmarks).and_return([])
+    expect(Booker::Config.new.browser).to be_nil
+  end
+
   it "should handle missing config file gracefully" do
     allow(File).to receive(:exist?).and_return(false)
     expect { Booker::Config.new }.not_to raise_error
@@ -56,6 +86,14 @@ RSpec.describe "Booker::Browser module" do
   include Booker::Browser
 
   describe "#browse" do
+    # the developer's own ~/.booker.yml must not decide what these expect
+    before { allow_any_instance_of(Booker::Config).to receive(:browser).and_return(nil) }
+
+    it "uses the configured browser command when there is one" do
+      allow_any_instance_of(Booker::Config).to receive(:browser).and_return("firefox --new-tab ")
+      expect(real_browse).to eq("firefox --new-tab ")
+    end
+
     it "should return xdg-open on Linux" do
       allow(Booker::OS).to receive(:linux?).and_return(true)
       allow(Booker::OS).to receive(:mac?).and_return(false)
@@ -73,6 +111,25 @@ RSpec.describe "Booker::Browser module" do
     it "should return the chrome executable on windows" do
       allow(Booker::OS).to receive(:windows?).and_return(true)
       expect(real_browse).to include("chrome.exe")
+    end
+  end
+
+  describe "#site?" do
+    it "opens bare hosts that end in a real top level domain" do
+      %w[example.com socket.io claude.ai web.dev example.com/path GitHub.COM
+        example.com:8080/x].each { |arg| expect(site?(arg)).to be(true), arg }
+    end
+
+    it "searches for words that only look like hosts" do
+      %w[vue.js node.js next.js chart.ts notadomain].each do |arg|
+        expect(site?(arg)).to be(false), arg
+      end
+    end
+
+    it "opens anything with a scheme, whatever its host" do
+      %w[http://localhost:3000 chrome://bookmarks/ http://vue.js].each do |arg|
+        expect(site?(arg)).to be(true), arg
+      end
     end
   end
 
