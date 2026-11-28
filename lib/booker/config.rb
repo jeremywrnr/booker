@@ -24,7 +24,7 @@ module Booker
   module Browser
     def browse
       configured = Config.default.browser.to_s
-      # until 2.3 the built-in defaults wrote "open " on every platform, so a
+      # the built-in defaults once wrote "open " on every platform, so a
       # linux or windows config made by --install holds the macOS command. it
       # never worked there, and is not a choice anybody made
       configured = "" if configured.strip == "open" && !OS.mac?
