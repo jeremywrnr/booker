@@ -18,6 +18,9 @@ using the version's section below as the release notes.
   carry flags (`open -a Firefox`). Configs that `--install` wrote on Linux or
   Windows hold the macOS `open`; that value is ignored there, and new configs
   leave the key out.
+- **Bookmarks you just added in Firefox show up while it is running.** booker
+  copied `places.sqlite` but not its `-wal` log, where Firefox keeps recent
+  changes until it folds them in, so a new bookmark could be missing for a while.
 
 - **`booker --install bookmarks` waits for your pick again.** With more than
   one bookmark source it read the answer from a file named `bookmarks` instead

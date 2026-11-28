@@ -293,6 +293,23 @@ RSpec.describe Booker::Parsers::Firefox do
     expect(results.map(&:url)).to include("https://example.com/olympics")
   end
 
+  # a running firefox keeps places.sqlite in WAL mode, and a new bookmark sits
+  # in places.sqlite-wal until a checkpoint folds it into the main file. a copy
+  # of the main file alone does not have it yet
+  it "sees a bookmark that is still in the write-ahead log" do
+    writer = SQLite3::Database.new(@db_path)
+    writer.execute("PRAGMA journal_mode=WAL")
+    writer.execute("PRAGMA wal_autocheckpoint=0")
+    writer.execute("INSERT INTO moz_places VALUES (3, 'https://example.com/just-added')")
+    writer.execute("INSERT INTO moz_bookmarks VALUES (5, 1, 'just added', 3, 'cccc')")
+    expect(File.size(@db_path + "-wal")).to be > 0
+
+    results = parse { |p| allow(p).to receive(:firefox_running?).and_return(true) }
+    expect(results.map(&:url)).to include("https://example.com/just-added")
+  ensure
+    writer&.close
+  end
+
   it "reports a database it cannot read instead of raising" do
     File.write(@db_path, "this is not a database")
     expect(parse).to be_empty
