@@ -116,12 +116,15 @@ module Booker
     end
 
     def openweb(url)
-      # Pass URL directly to browser without invoking shell
-      # This avoids issues with special characters like parentheses
-      browser_cmd = browse.strip
+      # the url goes to the browser as its own argument, without a shell, so
+      # parentheses and ampersands in it mean nothing. the command itself is
+      # split with Shellwords, like :picker, so a configured `open -a Firefox`
+      # is a command and two flags rather than one program by that whole name
+      require "shellwords"
+      browser_cmd = Shellwords.split(browse)
 
       # Redirect stdout/stderr to suppress GTK warnings
-      success = system(browser_cmd, url, out: File::NULL, err: File::NULL)
+      success = system(*browser_cmd, url, out: File::NULL, err: File::NULL)
 
       unless success
         # system reports a missing binary as nil rather than false, but the

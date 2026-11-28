@@ -102,6 +102,11 @@ which command you want use, by adding the following:
 
     :browser: 'your-browser-command '
 
+The command can carry flags, such as `open -a Firefox` on macOS or
+`firefox --new-tab` on Linux. booker splits it itself rather than handing it to a
+shell, and adds the link as the last argument. Leave it out to use the platform
+default (`open`, `xdg-open`, or Chrome on Windows).
+
 To use something other than fzf for the interactive picker, name it with its
 flags. booker splits this itself rather than handing it to a shell, and expects
 the tool to read candidates on stdin and print the chosen ones on stdout:

@@ -198,6 +198,15 @@ RSpec.describe "argument dispatch" do
     expect(capture_stdout { booker.dispatch_option(["--complete-raw"]) }).to include("\t")
   end
 
+  # a configured :browser can carry flags, and a quoted app name with a space
+  it "splits a browser command with flags into separate arguments" do
+    allow(booker).to receive(:browse).and_return("open -a 'Google Chrome' ")
+    expect(booker).to receive(:system)
+      .with("open", "-a", "Google Chrome", "https://example.com", out: File::NULL, err: File::NULL)
+      .and_return(true)
+    booker.openweb("https://example.com")
+  end
+
   # a browser that will not start is the one failure booker cannot do anything
   # about, so it says so rather than reporting the url as opened. both halves
   # are here because the suite's stub browser succeeds everywhere, and a branch

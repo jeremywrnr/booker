@@ -19,9 +19,21 @@ module Booker
     def self.linux? = !(windows? || mac?)
   end
 
-  # return browser (chrome) opening command
+  # the command that opens a link: the config's :browser if it names one,
+  # otherwise whatever opens a url on this platform
   module Browser
     def browse
+      configured = Config.default.browser.to_s
+      # until 2.3 the built-in defaults wrote "open " on every platform, so a
+      # linux or windows config made by --install holds the macOS command. it
+      # never worked there, and is not a choice anybody made
+      configured = "" if configured.strip == "open" && !OS.mac?
+      return configured unless configured.strip.empty?
+
+      platform_browse
+    end
+
+    def platform_browse
       if OS.windows?
         # alternatively, start seems to work - probably check if powershell v cygwin?
         '/cygdrive/c/Program\ Files\ \(x86\)/Google/Chrome/Application/chrome.exe '
@@ -83,8 +95,9 @@ module Booker
       # the yaml file if there is one, and only work out the defaults when
       # there is not: discovery walks every chrome profile directory to answer
       # a question the config file has already answered
+      # no :browser here: #browse works it out per platform, and writing one
+      # down would pin this machine's answer into the file
       @config = read(YAMLCONF) || {
-        browser: "open ",
         searcher: "https://google.com/search?q=",
         bookmarks: detect_default_bookmarks
       }
@@ -157,6 +170,10 @@ module Booker
     def bookmarks = Array(@config[:bookmarks])
 
     def searcher = @config[:searcher]
+
+    # the command that opens links, flags and all. nil means "work it out from
+    # the platform" - see Browser#browse
+    def browser = @config[:browser]
 
     # the finder command with its flags, split with Shellwords rather than
     # handed to a shell. nil means "auto detect fzf", which is why #write leaves

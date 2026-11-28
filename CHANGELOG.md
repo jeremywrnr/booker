@@ -13,6 +13,12 @@ using the version's section below as the release notes.
 
 ### Fixed
 
+- **`:browser:` in `~/.booker.yml` chooses what opens links.** The readme
+  documented it, but booker always used the platform default. The command may
+  carry flags (`open -a Firefox`). Configs that `--install` wrote on Linux or
+  Windows hold the macOS `open`; that value is ignored there, and new configs
+  leave the key out.
+
 - **`booker --install bookmarks` waits for your pick again.** With more than
   one bookmark source it read the answer from a file named `bookmarks` instead
   of the terminal, failing with `No such file or directory`. Finding no sources
